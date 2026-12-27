@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import '../constants/api_endpoints.dart';
 import '../storage/local_cache_service.dart';
@@ -5,6 +7,7 @@ import 'api_result.dart';
 import 'auth_interceptor.dart';
 import 'logging_interceptor.dart';
 import 'network_info.dart';
+import 'server_events.dart';
 
 /// Dio HTTP client with token injection, typed errors and envelope parsing.
 ///
@@ -87,6 +90,52 @@ class ApiClient {
     required T Function(dynamic data) fromJson,
   }) =>
       _send(() => _dio.delete(path, queryParameters: queryParameters, data: data), fromJson);
+
+  /// POSTs and yields server-sent events. Throws [ApiFailure] with the
+  /// server's message. Ends quietly when [cancelToken] is cancelled.
+  ///
+  /// The server sends a line at least every 8 seconds, so the usual receive
+  /// timeout still catches a dead connection.
+  Stream<ServerEvent> postStream({
+    required String path,
+    required Object data,
+    CancelToken? cancelToken,
+  }) async* {
+    try {
+      final response = await _dio.post<ResponseBody>(
+        path,
+        data: data,
+        cancelToken: cancelToken,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: const {'Accept': 'text/event-stream'},
+        ),
+      );
+      // Not yield*: its errors would skip the catch blocks below.
+      await for (final event in parseServerEvents(response.data!.stream)) {
+        yield event;
+      }
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) return;
+      final body = e.response?.data;
+      if (body is! ResponseBody) throw _handleDioError<void>(e) as ApiFailure<void>;
+      // Errors arrive as a stream too, so read the JSON before using its message.
+      final text = await utf8.decoder.bind(body.stream.cast<List<int>>()).join();
+      var message = 'Something went wrong. Please try again.';
+      try {
+        message = (jsonDecode(text) as Map<String, dynamic>)['message'] as String? ?? message;
+      } on FormatException {
+        // A proxy error page. Keep the plain message.
+      }
+      throw ApiFailure<void>(message, statusCode: e.response?.statusCode, originalError: e);
+    } on Exception catch (e) {
+      throw ApiFailure<void>(
+        'The connection dropped. Please try again.',
+        originalError: e,
+        isNetworkError: true,
+      );
+    }
+  }
 
   Future<ApiResult<T>> _send<T>(
     Future<Response<dynamic>> Function() request,

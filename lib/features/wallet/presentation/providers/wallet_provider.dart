@@ -168,8 +168,13 @@ class WalletProvider extends ChangeNotifier {
     );
   }
 
-  Future<bool> updateCard(UserCard card, {String? nickname, int? billingCycleDay}) async {
-    final result = await _repository.updateUserCard(card, nickname: nickname, billingCycleDay: billingCycleDay);
+  Future<bool> updateCard(UserCard card, {String? nickname, int? billingCycleDay, int? dueDay}) async {
+    final result = await _repository.updateUserCard(
+      card,
+      nickname: nickname,
+      billingCycleDay: billingCycleDay,
+      dueDay: dueDay,
+    );
     return result.when(
       success: (updated) {
         _cards = _cards.map((c) => c.id == updated.id ? updated : c).toList();
@@ -219,6 +224,12 @@ class WalletProvider extends ChangeNotifier {
     if (_focusedIndex >= _cards.length) _focusedIndex = _cards.isEmpty ? 0 : _cards.length - 1;
     _setState(_cards.isEmpty ? ViewState.empty : ViewState.loaded);
     return (removed, index);
+  }
+
+  /// The assistant removed this card on the server after the user confirmed.
+  Future<void> forgetRemovedCard(int userCardId) async {
+    if (_revealedId == userCardId) hideSecrets();
+    await _repository.forgetRemovedCard(userCardId);
   }
 
   void reorder(int oldIndex, int newIndex) {

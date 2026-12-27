@@ -64,6 +64,14 @@ class ApiEndpoints {
   static const String expenseAnalyticsSummary = '/expenses/analytics/summary';
   static const String expenseSenderRegistry = '/expenses/sender-registry';
 
+  // AI assistant
+  static const String aiStatus = '/ai/status';
+  static const String aiChatStream = '/ai/chat/stream';
+  static const String aiConversations = '/ai/conversations';
+  static String aiConversation(String id) => '/ai/conversations/$id';
+  static String aiFeedback(String id, int messageId) => '/ai/conversations/$id/messages/$messageId/feedback';
+  static String aiAction(String id, int messageId) => '/ai/conversations/$id/messages/$messageId/action';
+
   // Notifications & Reminders
   static const String notificationDeviceToken = '/notifications/device-token';
   static const String notificationStatus = '/notifications/status';

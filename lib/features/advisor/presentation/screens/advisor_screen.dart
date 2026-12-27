@@ -19,6 +19,8 @@ import '../../../../core/widgets/card_thumb.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../assistant/presentation/providers/assistant_provider.dart';
+import '../../../assistant/presentation/widgets/ask_entry.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../catalog/domain/entities/category.dart';
 import '../../../catalog/presentation/providers/catalog_provider.dart';
@@ -53,7 +55,7 @@ class AdvisorScreen extends StatelessWidget {
         onRefresh: () {
           final advisor = context.read<AdvisorProvider>();
           final home = context.read<HomeProvider>();
-          return Future.wait([advisor.refresh(), home.load()]);
+          return Future.wait([advisor.refresh(), home.load(), context.read<AssistantProvider>().loadStatus()]);
         },
         edgeOffset: 100,
         child: CustomScrollView(
@@ -66,6 +68,7 @@ class AdvisorScreen extends StatelessWidget {
                 delegate: SliverChildListDelegate.fixed([
                   MaintenanceNotice(),
                   _WalletPulse(),
+                  AskAssistantBar(),
                   SizedBox(height: AppDimensions.p16),
                   _SpendInputCard(),
                   SizedBox(height: AppDimensions.p20),
@@ -169,9 +172,7 @@ class _WalletPulse extends StatelessWidget {
       );
     }
 
-    final due = wallet.nextDueCard;
-    final dueDate = due?.estimatedDueDate;
-    final days = dueDate?.difference(DateTime.now()).inDays;
+    final days = wallet.nextDueCard?.daysUntilDue;
 
     return Row(
         children: [

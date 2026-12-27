@@ -7,6 +7,7 @@ import '../../core/utils/context_ext.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../advisor/presentation/providers/advisor_provider.dart';
+import '../assistant/presentation/screens/assistant_screen.dart';
 import '../catalog/presentation/providers/catalog_provider.dart';
 import '../catalog/presentation/screens/card_detail_screen.dart';
 import '../catalog/presentation/screens/compare_screen.dart';
@@ -66,6 +67,10 @@ void _openScreen(BuildContext context, String? target) {
               : null,
     );
     nav.setIndex(NavigationProvider.home);
+    return;
+  }
+  if (path.startsWith('/assistant')) {
+    AssistantScreen.open(context);
     return;
   }
   if (path.startsWith('/calculator')) {

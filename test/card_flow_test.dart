@@ -132,8 +132,16 @@ class FakeWalletRepository implements WalletRepository {
   }
 
   @override
-  Future<ApiResult<UserCard>> updateUserCard(UserCard card, {String? nickname, int? billingCycleDay}) async =>
-      ApiSuccess(card.copyWith(nickname: nickname, billingCycleDay: billingCycleDay));
+  Future<ApiResult<UserCard>> updateUserCard(
+    UserCard card, {
+    String? nickname,
+    int? billingCycleDay,
+    int? dueDay,
+  }) async =>
+      ApiSuccess(card.copyWith(nickname: nickname, billingCycleDay: billingCycleDay, dueDay: dueDay));
+
+  @override
+  Future<void> forgetRemovedCard(int userCardId) async {}
 
   @override
   Future<ApiResult<bool>> deleteUserCard(int userCardId) async {

@@ -24,6 +24,9 @@ class LocalCacheService {
   static const String _keyDismissedUpdate = 'cs_rc_update_dismissed';
   static const String _keySeenWhatsNew = 'cs_rc_whats_new_seen';
 
+  static const String _keyAssistantNotice = 'cs_assistant_notice_v1';
+  static const String _keyAssistantWallet = 'cs_assistant_wallet_v1';
+
   static const Duration catalogTtl = Duration(hours: 6);
 
   // SMS expense tracking (structured, parsed fields only — never raw SMS bodies)
@@ -102,6 +105,14 @@ class LocalCacheService {
   String? get seenWhatsNewVersion => _prefs.getString(_keySeenWhatsNew);
   Future<bool> setSeenWhatsNew(String version) => _prefs.setString(_keySeenWhatsNew, version);
 
+  // AI assistant
+  bool get assistantNoticeSeen => _prefs.getBool(_keyAssistantNotice) ?? false;
+  Future<bool> setAssistantNoticeSeen() => _prefs.setBool(_keyAssistantNotice, true);
+
+  /// The user lets AI answers use the names of their wallet cards.
+  bool get assistantSharesWallet => _prefs.getBool(_keyAssistantWallet) ?? false;
+  Future<bool> setAssistantSharesWallet(bool value) => _prefs.setBool(_keyAssistantWallet, value);
+
   // App settings
   String? getSettings() => _prefs.getString(_keySettings);
   Future<bool> setSettings(String jsonStr) => _prefs.setString(_keySettings, jsonStr);
@@ -115,6 +126,8 @@ class LocalCacheService {
     await _prefs.remove(_keyUserProfile);
     await _prefs.remove(_keyWalletCards);
     await _prefs.remove(_keyWalletOrder);
+    // A permission belongs to the person who gave it, not to the phone.
+    await _prefs.remove(_keyAssistantWallet);
   }
 
   // Parsed card transactions (JSON array)
