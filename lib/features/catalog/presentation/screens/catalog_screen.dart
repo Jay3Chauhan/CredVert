@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -9,6 +10,7 @@ import '../../../../core/utils/context_ext.dart';
 import '../../../../core/utils/view_state.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/bank_logo.dart';
@@ -31,7 +33,8 @@ class CatalogScreen extends StatelessWidget {
 
   bool _onScroll(BuildContext context, ScrollNotification n) {
     if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 700) {
-      context.read<CatalogProvider>().loadMore();
+      final catalog = context.read<CatalogProvider>();
+      if (catalog.loadMoreError == null) catalog.loadMore();
     }
     return false;
   }
@@ -57,7 +60,6 @@ class CatalogScreen extends StatelessWidget {
                     sliver: const _Results(),
                   ),
                   const SliverToBoxAdapter(child: _ListFooter()),
-                  SliverToBoxAdapter(child: SizedBox(height: context.navClearance + 56)),
                 ],
               ),
             ),
@@ -249,18 +251,21 @@ class _Results extends StatelessWidget {
       return SliverFillRemaining(
         hasScrollBody: false,
         child: ErrorStateView(
+          networkError: p.networkError,
+          bottomClearance: context.navClearance + (p.compareList.isEmpty ? 0 : AppDimensions.compareTrayHeight),
           message: p.errorMessage ?? AppStrings.generalError,
           onRetry: () => context.read<CatalogProvider>().refresh(),
         ),
       );
     }
     if (cards.isEmpty) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
+      return TabEmptyState(
+        extraClearance: p.compareList.isEmpty ? 0 : AppDimensions.compareTrayHeight,
         child: EmptyStateView(
+          illustration: AppAssets.noResults,
           icon: AppIcons.search,
           title: 'No cards found',
-          message: 'Try a different search or clear some filters.',
+          message: p.isShowingCached ? AppStrings.noLocalMatches : 'Try a different search or clear some filters.',
           secondaryLabel: p.hasActiveFilters ? 'Clear filters' : null,
           onSecondary: () => context.read<CatalogProvider>().clearFilters(keepSearch: false),
         ),
@@ -271,7 +276,7 @@ class _Results extends StatelessWidget {
         ? const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(bottom: 10),
-              child: InlineNotice(icon: AppIcons.offline, message: AppStrings.offlineMessage),
+              child: InlineNotice(icon: AppIcons.offline, illustration: AppAssets.offlineMark, message: AppStrings.offlineMessage),
             ),
           )
         : const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -326,14 +331,14 @@ class _ListFooter extends StatelessWidget {
 
     Widget child;
     if (p.isLoadingMore) {
-      child = const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2));
+      child = LoadingDots(color: context.colors.accent, label: 'Loading more cards');
     } else if (p.loadMoreError != null) {
-      child = AppButton.outline(
-        label: 'Couldn\'t load more · Retry',
-        icon: AppIcons.refresh,
-        compact: true,
-        expand: false,
-        onPressed: () => context.read<CatalogProvider>().loadMore(),
+      child = InlineNotice(
+        icon: p.loadMoreNetworkError ? AppIcons.offline : AppIcons.warning,
+        illustration: p.loadMoreNetworkError ? AppAssets.offlineMark : AppAssets.alert,
+        message: 'Couldn’t load more cards. Tap to retry.',
+        color: context.colors.warning,
+        onTap: p.loadMore,
       );
     } else if (!p.hasNext) {
       child = Text(
@@ -344,7 +349,12 @@ class _ListFooter extends StatelessWidget {
       child = const SizedBox(height: 20);
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: EdgeInsets.only(
+        top: AppDimensions.p20,
+        left: context.gutter(maxWidth: AppDimensions.wideContentMaxWidth),
+        right: context.gutter(maxWidth: AppDimensions.wideContentMaxWidth),
+        bottom: AppDimensions.p20 + context.navClearance + (p.compareList.isEmpty ? 0 : AppDimensions.compareTrayHeight),
+      ),
       child: Center(child: child),
     );
   }

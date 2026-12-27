@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -11,6 +13,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/card_thumb.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../../wallet/domain/entities/user_card.dart';
 import '../../domain/entities/catalog_card.dart';
 import '../../domain/repositories/catalog_repository.dart';
@@ -56,7 +59,7 @@ class _CardPicker extends StatefulWidget {
 /// Owns the search controller, debounce timer and result notifiers.
 class _CardPickerState extends State<_CardPicker> {
   final _search = TextEditingController();
-  final ValueNotifier<List<CatalogCard>?> _results = ValueNotifier(null);
+  final ValueNotifier<ApiResult<PagedResult<CatalogCard>>?> _results = ValueNotifier(null);
   final ValueNotifier<String> _query = ValueNotifier('');
   Timer? _debounce;
   int _seq = 0;
@@ -77,6 +80,8 @@ class _CardPickerState extends State<_CardPicker> {
   }
 
   void _onChanged(String v) {
+    ++_seq;
+    _results.value = null;
     _query.value = v.trim();
     _debounce?.cancel();
     _debounce = Timer(AppDimensions.debounce, () => _fetch(v.trim()));
@@ -88,10 +93,7 @@ class _CardPickerState extends State<_CardPicker> {
     final repo = context.read<CatalogRepository>();
     final result = await repo.getCards(query: CatalogQuery(search: q), limit: 30);
     if (!mounted || seq != _seq) return;
-    _results.value = switch (result) {
-      ApiSuccess(:final data) => data.items,
-      ApiFailure() => const [],
-    };
+    _results.value = result;
   }
 
   @override
@@ -119,9 +121,10 @@ class _CardPickerState extends State<_CardPicker> {
                   : widget.walletCards
                       .where((w) => '${w.cardName} ${w.bankName} ${w.nickname}'.toLowerCase().contains(q.toLowerCase()))
                       .toList();
-              return ValueListenableBuilder<List<CatalogCard>?>(
+              return ValueListenableBuilder<ApiResult<PagedResult<CatalogCard>>?>(
                 valueListenable: _results,
                 builder: (context, results, _) {
+                  final page = results?.dataOrNull;
                   return ListView(
                     controller: widget.scroll,
                     padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
@@ -141,13 +144,19 @@ class _CardPickerState extends State<_CardPicker> {
                       if (results == null)
                         for (var i = 0; i < 6; i++)
                           const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: SkeletonRow())
-                      else if (results.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Text('No cards match "$q"', textAlign: TextAlign.center, style: context.text.bodyMedium),
+                      else if (results case ApiFailure(:final message, :final isNetworkError))
+                        ErrorStateView(message: message, networkError: isNetworkError, onRetry: () => _fetch(q))
+                      else if (page!.items.isEmpty)
+                        EmptyStateView(
+                          illustration: AppAssets.noResults,
+                          icon: AppIcons.search,
+                          title: 'No cards found',
+                          message: page.fromCache ? AppStrings.noLocalMatches : 'Try another card or bank name.',
                         )
-                      else
-                        for (final card in results)
+                      else ...[
+                        if (page.fromCache)
+                          const InlineNotice(icon: AppIcons.offline, illustration: AppAssets.offlineMark, message: AppStrings.offlineMessage),
+                        for (final card in page.items)
                           _PickerRow(
                             title: card.shortName,
                             subtitle: '${card.bankName} · ${card.returnLabel} return',
@@ -160,6 +169,7 @@ class _CardPickerState extends State<_CardPicker> {
                             ),
                             onTap: () => Navigator.pop(context, PickedCard.catalog(card)),
                           ),
+                      ],
                     ],
                   );
                 },

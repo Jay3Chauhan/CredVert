@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/api_result.dart';
+import '../../../../core/utils/view_state.dart';
 import '../../../catalog/domain/entities/catalog_card.dart';
 import '../../data/content_repository.dart';
 
@@ -11,26 +12,41 @@ class ShortlistProvider extends ChangeNotifier {
   ShortlistProvider(this._repository);
 
   List<CatalogCard> cards = const [];
-  bool loading = false;
+  ViewState state = ViewState.initial;
+  bool networkError = false;
+  int _revision = 0;
   String? error;
+
+  @override
+  void dispose() {
+    ++_revision;
+    super.dispose();
+  }
 
   bool isSaved(int cardId) => cards.any((c) => c.id == cardId);
 
   Future<void> refresh() async {
-    loading = cards.isEmpty;
+    final revision = ++_revision;
+    state = cards.isEmpty ? ViewState.loading : ViewState.refreshing;
     error = null;
     notifyListeners();
     final result = await _repository.savedCards();
-    loading = false;
+    if (revision != _revision) return;
+    networkError = result.isNetworkError;
     if (result case ApiSuccess(:final data)) {
       cards = data;
+      state = cards.isEmpty ? ViewState.empty : ViewState.loaded;
     } else {
+      state = ViewState.error;
       error = result.errorOrNull;
     }
     notifyListeners();
   }
 
   void clear() {
+    ++_revision;
+    state = ViewState.initial;
+    networkError = false;
     cards = const [];
     error = null;
     notifyListeners();
@@ -38,15 +54,17 @@ class ShortlistProvider extends ChangeNotifier {
 
   /// Returns false when the request failed.
   Future<bool> toggle(int cardId) async {
+    final revision = _revision;
     final saved = isSaved(cardId);
     final result = saved ? await _repository.unsaveCard(cardId) : await _repository.saveCard(cardId);
-    if (!result.isSuccess) {
-      error = result.errorOrNull;
-      notifyListeners();
-      return false;
-    }
+    if (!result.isSuccess) return false;
+    if (revision != _revision) return true;
     if (saved) {
+      ++_revision;
       cards = cards.where((c) => c.id != cardId).toList();
+      error = null;
+      networkError = false;
+      state = cards.isEmpty ? ViewState.empty : ViewState.loaded;
       notifyListeners();
     } else {
       await refresh();

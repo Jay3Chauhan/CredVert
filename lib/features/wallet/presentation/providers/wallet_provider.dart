@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import '../../../../core/network/api_result.dart';
 import '../../../../core/storage/secure_vault_service.dart';
 import '../../../../core/utils/view_state.dart';
 import '../../../catalog/domain/entities/catalog_card.dart';
@@ -14,6 +15,12 @@ class WalletProvider extends ChangeNotifier {
   final WalletRepository _repository;
 
   WalletProvider(this._repository);
+
+  bool _isShowingCached = false;
+  bool get isShowingCached => _isShowingCached;
+
+  bool _networkError = false;
+  bool get networkError => _networkError;
 
   ViewState _state = ViewState.initial;
   ViewState get state => _state;
@@ -60,6 +67,8 @@ class WalletProvider extends ChangeNotifier {
   Future<void> loadCards({bool isRefresh = false}) async {
     _setState(isRefresh && _cards.isNotEmpty ? ViewState.refreshing : ViewState.loading);
     final result = await _repository.getUserCards(forceRefresh: isRefresh);
+    _networkError = result.isNetworkError;
+    _isShowingCached = result is ApiSuccess<List<UserCard>> ? result.fromCache : _cards.isNotEmpty;
     result.when(
       success: (userCards) {
         _cards = userCards;
@@ -257,6 +266,9 @@ class WalletProvider extends ChangeNotifier {
     if (eraseLocal) await _repository.clearLocalWallet();
     _cards = [];
     _focusedIndex = 0;
+    _networkError = false;
+    _isShowingCached = false;
+    _errorMessage = null;
     _state = ViewState.initial;
     notifyListeners();
   }

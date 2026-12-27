@@ -15,13 +15,14 @@ class AppStrings {
 
   // SMS Spend Tracking
   static const String spendsTitle = 'Spend Insights';
-  static const String spendsSubtitle = 'Parsed on-device • Raw SMS never leaves your phone';
+  static const String spendsSubtitle = 'Parsed on this device';
   static const String smsConsentTitle = 'Track card spends from bank SMS';
   static const String smsConsentCta = 'I Agree, Allow SMS Access';
   static const String smsConsentDecline = 'Not Now';
   static const String smsIosNotice =
       'iOS does not let apps read SMS. Paste a bank SMS or add spends manually — parsing still happens on this device.';
   static const String emptySpends = 'No card spends tracked yet';
+  static const String emptySpendsManualPrompt = 'Paste a bank SMS or enter a spend to see your spending trends.';
   static const String emptySpendsPrompt =
       'Enable SMS tracking to automatically pick up credit card alerts from your banks, or add a spend manually.';
 
@@ -63,6 +64,7 @@ class AppStrings {
 
   // Errors
   static const String generalError = 'Something went wrong. Please try again.';
-  static const String offlineMessage = 'You\'re offline. Showing saved data.';
+  static const String offlineMessage = 'Live catalog unavailable. Showing a limited selection.';
+  static const String noLocalMatches = 'Live search unavailable. No matches in the local catalog.';
   static const String retry = 'Try again';
 }

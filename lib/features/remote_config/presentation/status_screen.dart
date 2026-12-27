@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/firebase/analytics_service.dart';
 import '../../../core/utils/context_ext.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_illustration.dart';
 import '../../../core/widgets/app_surface.dart';
 import '../domain/app_remote_config.dart';
 import 'open_remote_link.dart';
@@ -25,19 +26,20 @@ class StartupSplash extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconHalo(icon: AppIcons.sparkles, size: 64, iconSize: 28, circle: true, color: colors.accent)
-                .animate()
-                .scale(begin: const Offset(0.86, 0.86), duration: AppDimensions.mediumAnim, curve: Curves.easeOutBack),
+            const AppIllustration(
+              asset: AppAssets.cardFan,
+              fallback: AppIcons.sparkles,
+              height: AppDimensions.splashIllustrationHeight,
+            ),
             const SizedBox(height: AppDimensions.p16),
             Text(AppStrings.appName, style: context.text.headlineMedium),
-            const SizedBox(height: 4),
-            Text(AppStrings.appTagline, style: context.text.bodySmall),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.2, color: colors.accent),
-            ),
+            const SizedBox(height: AppDimensions.p4),
+            Text(AppStrings.appTagline, style: context.text.bodyMedium),
+            const SizedBox(height: AppDimensions.p24),
+            if (MediaQuery.disableAnimationsOf(context))
+              Text('Loading…', style: context.text.bodySmall)
+            else
+              LoadingDots(color: colors.accent, height: AppDimensions.iconLg),
           ],
         ),
       ),
@@ -68,6 +70,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final config = remote.config;
     final ends = config.maintenanceEndsAt;
     return StatusScreen(
+      illustration: AppAssets.maintenance,
       icon: AppIcons.construction,
       color: context.colors.warning,
       title: config.maintenanceTitle,
@@ -110,6 +113,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
     final config = remote.config;
     final store = config.storeUrlFor(Theme.of(context).platform);
     return StatusScreen(
+      illustration: AppAssets.update,
       icon: AppIcons.download,
       color: context.colors.accent,
       title: config.forceUpdateTitle,
@@ -187,6 +191,7 @@ class StatusAction {
 }
 
 class StatusScreen extends StatelessWidget {
+  final String? illustration;
   final IconData icon;
   final Color color;
   final String title;
@@ -198,6 +203,7 @@ class StatusScreen extends StatelessWidget {
 
   const StatusScreen({
     super.key,
+    this.illustration,
     required this.icon,
     required this.color,
     required this.title,
@@ -221,9 +227,10 @@ class StatusScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  IconHalo(icon: icon, color: color, size: 72, iconSize: 30, circle: true)
-                      .animate()
-                      .scale(begin: const Offset(0.86, 0.86), duration: AppDimensions.mediumAnim, curve: Curves.easeOutBack),
+                  if (illustration case final asset?)
+                    AppIllustration(asset: asset, fallback: icon)
+                  else
+                    IconHalo(icon: icon, color: color, size: AppDimensions.avatarLg, iconSize: AppDimensions.iconLg, circle: true),
                   const SizedBox(height: AppDimensions.p20),
                   Text(title, style: context.text.headlineSmall, textAlign: TextAlign.center),
                   if (message.isNotEmpty) ...[
@@ -257,7 +264,7 @@ class StatusScreen extends StatelessWidget {
                     AppButton.ghost(label: secondary!.label, icon: secondary!.icon, onPressed: secondary!.onPressed),
                   ],
                 ],
-              ).animate().fadeIn(duration: AppDimensions.mediumAnim),
+              ),
             ),
           ),
         ),

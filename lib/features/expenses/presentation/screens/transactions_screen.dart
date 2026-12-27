@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/haptics_helper.dart';
-import '../../../../core/widgets/empty_state_view.dart';
+import '../../../../core/utils/view_state.dart';
+import '../../../../core/widgets/state_views.dart';
 import '../../domain/entities/card_transaction.dart';
 import '../../domain/entities/spend_category.dart';
 import '../../domain/entities/transaction_filter.dart';
@@ -35,14 +37,32 @@ class TransactionsScreen extends StatelessWidget {
         children: [
           const _FilterBar(),
           Expanded(
-            child: Selector<ExpenseProvider, List<CardTransaction>>(
-              selector: (_, p) => p.filteredTransactions,
-              builder: (context, txns, _) {
+            child: Selector<ExpenseProvider, (ViewState, List<CardTransaction>)>(
+              selector: (_, p) => (p.state, p.filteredTransactions),
+              builder: (context, data, _) {
+                final (state, txns) = data;
                 if (txns.isEmpty) {
-                  return const EmptyStateView(
-                    title: 'No matching transactions',
-                    message: 'Try a different filter or search term.',
-                    icon: AppIcons.search,
+                  if (state.isLoading || state.isInitial) {
+                    return const Center(
+                      child: SingleChildScrollView(child: LoadingStateView(label: 'Loading transactions…')),
+                    );
+                  }
+                  if (state.isError) {
+                    final expenses = context.read<ExpenseProvider>();
+                    return ErrorStateView(
+                      message: expenses.errorMessage ?? 'Could not load your transactions.',
+                      onRetry: expenses.refresh,
+                    );
+                  }
+                  return const Center(
+                    child: SingleChildScrollView(
+                      child: EmptyStateView(
+                        illustration: AppAssets.noResults,
+                        title: 'No matching transactions',
+                        message: 'Try a different filter or search term.',
+                        icon: AppIcons.search,
+                      ),
+                    ),
                   );
                 }
                 return _GroupedTransactionList(transactions: txns);

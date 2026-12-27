@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -31,12 +32,15 @@ class CalculatorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = context.select<RemoteConfigController, bool>((c) => c.config.calculatorEnabled);
     if (!enabled) {
-      return Padding(
-        padding: EdgeInsets.only(bottom: context.navClearance),
-        child: const EmptyStateView(
-          icon: AppIcons.calculator,
-          title: 'Rewards calculator is paused',
-          message: 'This tool is temporarily unavailable. Your cards and saved spends are unchanged.',
+      return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: context.navClearance),
+          child: const EmptyStateView(
+            illustration: AppAssets.featurePaused,
+            icon: AppIcons.calculator,
+            title: 'Rewards calculator is paused',
+            message: 'This tool is temporarily unavailable. Your cards and saved spends are unchanged.',
+          ),
         ),
       );
     }

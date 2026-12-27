@@ -48,6 +48,15 @@ class AppDimensions {
   static const double avatarLg = 64.0;
   static const double dotSm = 8.0;
 
+  // State illustrations
+  static const double illustrationHeight = 140;
+  static const double compactIllustrationHeight = 112;
+  static const double splashIllustrationHeight = 160;
+  static const double shortScreenHeight = 700;
+  static const double compareTrayHeight = 56;
+  static const double illustrationAspectRatio = 320 / 224;
+  static const double stateMaxWidth = 360;
+
   // Analytics & Charts
   static const double chartHeight = 140.0;
   static const double barRadius = 4.0;

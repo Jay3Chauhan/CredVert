@@ -4,6 +4,7 @@ import '../constants/app_dimensions.dart';
 import '../constants/app_typography.dart';
 import '../utils/context_ext.dart';
 import '../utils/haptics_helper.dart';
+import 'app_illustration.dart';
 
 enum LuxuryButtonVariant {
   primary,
@@ -112,14 +113,7 @@ class LuxuryButton extends StatelessWidget {
                   ),
                   child: Center(
                     child: isLoading
-                        ? SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.2,
-                              valueColor: AlwaysStoppedAnimation<Color>(textColor),
-                            ),
-                          )
+                        ? LoadingDots(color: textColor, label: '$label, loading')
                         : Row(
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.center,

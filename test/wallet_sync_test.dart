@@ -13,12 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Replies to every request with one JSON body.
 class _FakeServer implements HttpClientAdapter {
   Object body;
+  bool offline = false;
   final List<RequestOptions> requests = [];
   _FakeServer(this.body);
 
   @override
   Future<ResponseBody> fetch(RequestOptions options, _, _) async {
     requests.add(options);
+    if (offline) throw DioException.connectionError(requestOptions: options, reason: 'Offline');
     return ResponseBody.fromString(
       jsonEncode({'success': true, 'message': '', 'data': body}),
       200,
@@ -74,6 +76,20 @@ void main() {
     final api = ApiClient(cacheService: cache, dio: dio);
     return (WalletRepositoryImpl(apiClient: api, vaultService: secure, cacheService: cache), server, secure);
   }
+
+  test('a signed-in offline wallet distinguishes saved cards from missing data', () async {
+    final (wallet, server, _) = await setUpWallet([_card()]);
+    server.offline = true;
+    final failed = await wallet.getUserCards();
+    expect(failed.isNetworkError, isTrue);
+    expect(failed.dataOrNull, isNull);
+    server.offline = false;
+    expect((await wallet.getUserCards()).dataOrNull, hasLength(1));
+    server.offline = true;
+    final cached = await wallet.getUserCards();
+    expect(cached.dataOrNull, hasLength(1));
+    expect((cached as ApiSuccess).fromCache, isTrue);
+  });
 
   test('a due day set elsewhere reaches a card already on the phone', () async {
     final (wallet, server, _) = await setUpWallet([_card()]);

@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -28,7 +30,7 @@ class UserMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Align(
+    final bubble = Align(
       alignment: Alignment.centerRight,
       child: Container(
         constraints: BoxConstraints(maxWidth: context.screenWidth * 0.82),
@@ -41,7 +43,8 @@ class UserMessage extends StatelessWidget {
         ),
         child: Text(text, style: context.text.bodyLarge!.copyWith(color: c.textPrimary)),
       ),
-    ).animate().fadeIn(duration: AppDimensions.fastAnim);
+    );
+    return MediaQuery.disableAnimationsOf(context) ? bubble : bubble.animate().fadeIn(duration: AppDimensions.fastAnim);
   }
 }
 
@@ -145,14 +148,25 @@ class _Waiting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(AppIcons.sparkles, size: AppDimensions.iconSm, color: context.colors.accent)
-            .animate(onPlay: (c) => c.repeat(reverse: true))
-            .fade(begin: 0.35, end: 1, duration: AppDimensions.slowAnim),
-        const SizedBox(width: AppDimensions.p10),
-        Text(hasSources ? 'Writing your answer…' : 'Looking through the cards…', style: context.text.bodyMedium),
-      ],
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        children: [
+          AppIllustration(
+            asset: hasSources ? AppAssets.assistantWriting : AppAssets.assistantSearching,
+            fallback: AppIcons.sparkles,
+            height: AppDimensions.avatarSm,
+            repeat: true,
+          ),
+          const SizedBox(width: AppDimensions.p10),
+          Expanded(
+            child: Text(
+              hasSources ? 'Writing your answer…' : 'Looking through the cards…',
+              style: context.text.bodyMedium,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -164,23 +178,36 @@ class _Failed extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final busy = context.select<AssistantProvider, bool>((p) => p.isAnswering);
+    final retry = AppButton.outline(
+      label: 'Try again',
+      icon: AppIcons.refresh,
+      compact: true,
+      expand: false,
+      onPressed: busy ? null : () => context.read<AssistantProvider>().retry(message),
+    );
+    final explanation = Row(
+      children: [
+        AppIllustration(
+          asset: message.networkError ? AppAssets.offlineMark : AppAssets.alert,
+          fallback: message.networkError ? AppIcons.offline : AppIcons.warning,
+          height: AppDimensions.iconLg,
+        ),
+        const SizedBox(width: AppDimensions.p8),
+        Expanded(
+          child: Text(
+            message.error ?? 'Something went wrong.',
+            style: context.text.bodyMedium!.copyWith(color: context.colors.textPrimary),
+          ),
+        ),
+      ],
+    );
     return AppSurface(
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Text(
-              message.error ?? 'Something went wrong.',
-              style: context.text.bodyMedium!.copyWith(color: context.colors.danger),
-            ),
-          ),
-          const SizedBox(width: AppDimensions.p12),
-          AppButton.outline(
-            label: 'Try again',
-            icon: AppIcons.refresh,
-            compact: true,
-            expand: false,
-            onPressed: busy ? null : () => context.read<AssistantProvider>().retry(message),
-          ),
+          explanation,
+          const SizedBox(height: AppDimensions.p12),
+          retry,
         ],
       ),
     );

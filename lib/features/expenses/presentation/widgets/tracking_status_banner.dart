@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
@@ -10,6 +11,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/utils/haptics_helper.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/luxury_button.dart';
 import '../../../../core/widgets/luxury_glass_card.dart';
 import '../../domain/entities/sms_tracking_status.dart';
@@ -240,15 +242,18 @@ class _SyncStatusRow extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(icon, size: AppDimensions.iconSm, color: color),
+        if (data.scanning || data.sync == ExpenseSyncStatus.syncing)
+          LoadingDots(color: color)
+        else if (data.sync == ExpenseSyncStatus.offline || data.sync == ExpenseSyncStatus.serverError)
+          AppIllustration(
+            asset: data.sync == ExpenseSyncStatus.offline ? AppAssets.offlineMark : AppAssets.alert,
+            fallback: icon,
+            height: AppDimensions.iconMd,
+          )
+        else
+          Icon(icon, size: AppDimensions.iconSm, color: color),
         const SizedBox(width: AppDimensions.p8),
         Expanded(child: Text(label, style: (context.text.labelSmall ?? AppTypography.labelSmall).copyWith(color: color))),
-        if (data.scanning || data.sync == ExpenseSyncStatus.syncing)
-          SizedBox(
-            width: AppDimensions.iconSm,
-            height: AppDimensions.iconSm,
-            child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
-          ),
       ],
     );
   }

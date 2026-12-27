@@ -1,70 +1,74 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import '../constants/app_colors.dart';
+
+import '../constants/app_assets.dart';
 import '../constants/app_dimensions.dart';
 import '../constants/app_icons.dart';
-import '../constants/app_typography.dart';
-import 'luxury_button.dart';
+import '../constants/app_strings.dart';
+import '../utils/context_ext.dart';
+import 'app_button.dart';
+import 'app_illustration.dart';
 
-/// Centralized Error Display widget with actionable retry button.
+/// Distinguish connection failures from other errors without parsing copy.
 class ErrorStateView extends StatelessWidget {
-  final String title;
+  final String? title;
   final String message;
   final VoidCallback? onRetry;
-  final IconData icon;
+  final bool networkError;
+  final double bottomClearance;
+  final bool shrinkWrap;
 
   const ErrorStateView({
     super.key,
-    this.title = 'Unable to Load Data',
+    this.title,
     required this.message,
     this.onRetry,
-    this.icon = AppIcons.alertCircle,
+    this.networkError = false,
+    this.bottomClearance = 0,
+    this.shrinkWrap = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimensions.p24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppDimensions.p16),
-              decoration: BoxDecoration(
-                color: AppColors.error.withOpacity(0.12),
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.error.withOpacity(0.3), width: 1.5),
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomClearance),
+      child: Center(
+        heightFactor: shrinkWrap ? 1 : null,
+        child: SingleChildScrollView(
+          primary: false,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppDimensions.stateMaxWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimensions.p24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIllustration(
+                    asset: networkError ? AppAssets.offline : AppAssets.loadError,
+                    fallback: networkError ? AppIcons.offline : AppIcons.warning,
+                    height: AppDimensions.compactIllustrationHeight,
+                  ),
+                  const SizedBox(height: AppDimensions.p14),
+                  Text(
+                    title ?? (networkError ? 'Couldn’t connect' : 'Couldn’t load this'),
+                    style: context.text.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppDimensions.p6),
+                  Text(message, style: context.text.bodyMedium, textAlign: TextAlign.center),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: AppDimensions.p16),
+                    AppButton.outline(
+                      label: AppStrings.retry,
+                      onPressed: onRetry,
+                      icon: AppIcons.refresh,
+                      compact: true,
+                      expand: false,
+                    ),
+                  ],
+                ],
               ),
-              child: Icon(icon, size: 36, color: AppColors.error),
-            )
-                .animate()
-                .shake(hz: 3, rotation: 0.02, duration: 600.ms)
-                .then()
-                .fadeIn(),
-            const SizedBox(height: AppDimensions.p16),
-            Text(
-              title,
-              style: AppTypography.headlineMedium,
-              textAlign: TextAlign.center,
-            ).animate().fadeIn(duration: 400.ms, delay: 100.ms),
-            const SizedBox(height: AppDimensions.p8),
-            Text(
-              message,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
-            ).animate().fadeIn(duration: 400.ms, delay: 200.ms),
-            if (onRetry != null) ...[
-              const SizedBox(height: AppDimensions.p24),
-              LuxuryButton(
-                label: 'Retry Connection',
-                icon: AppIcons.refresh,
-                variant: LuxuryButtonVariant.outline,
-                onPressed: onRetry,
-              ).animate().fadeIn(duration: 400.ms, delay: 300.ms).slideY(begin: 0.2, end: 0),
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     );

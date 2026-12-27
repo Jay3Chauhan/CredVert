@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/utils/app_toast.dart';
@@ -57,6 +58,7 @@ class _HistorySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assistant = context.watch<AssistantProvider>();
+    final showNotice = assistant.historyRefreshFailed;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
       child: Column(
@@ -70,19 +72,33 @@ class _HistorySheet extends StatelessWidget {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [SkeletonRow(), SkeletonRow(), SkeletonRow()]),
                 ),
               ViewState.error => ErrorStateView(
+                  shrinkWrap: true,
+                  networkError: assistant.historyNetworkError,
                   message: 'Your chats could not be loaded.',
                   onRetry: assistant.loadHistory,
                 ),
-              ViewState.empty => const EmptyStateView(
-                  icon: AppIcons.history,
-                  title: 'No chats yet',
-                  message: 'Questions you ask while signed in are kept here.',
+              ViewState.empty => const SingleChildScrollView(
+                  child: EmptyStateView(
+                    illustration: AppAssets.assistantHistory,
+                    icon: AppIcons.history,
+                    title: 'No chats yet',
+                    message: 'Questions you ask while signed in are kept here.',
+                  ),
                 ),
               ViewState.loaded || ViewState.refreshing => ListView.builder(
                   shrinkWrap: true,
-                  itemCount: assistant.history.length,
+                  itemCount: assistant.history.length + (showNotice ? 1 : 0),
                   itemBuilder: (_, i) {
-                    final chat = assistant.history[i];
+                    if (showNotice && i == 0) {
+                      return Padding(
+                        padding: AppDimensions.screenHorizontal,
+                        child: RefreshFailureNotice(
+                          networkError: assistant.historyNetworkError,
+                          onRetry: assistant.loadHistory,
+                        ),
+                      );
+                    }
+                    final chat = assistant.history[showNotice ? i - 1 : i];
                     return ListTile(
                       selected: chat.id == assistant.conversationId,
                       selectedTileColor: context.colors.tint(context.colors.accent),
@@ -115,7 +131,7 @@ class _HistorySheet extends StatelessWidget {
             title: Text('AI may see my card names', style: context.text.titleSmall),
             subtitle: Text('Never the digits, nicknames or dates', style: context.text.bodySmall),
           ),
-          const SizedBox(height: AppDimensions.p12),
+          SizedBox(height: AppDimensions.p12 + MediaQuery.paddingOf(context).bottom),
         ],
       ),
     );

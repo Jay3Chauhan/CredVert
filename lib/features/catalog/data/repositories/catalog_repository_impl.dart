@@ -132,7 +132,7 @@ class CatalogRepositoryImpl implements CatalogRepository {
     );
     if (result.isSuccess) return result;
     final mock = MockSeedData.sampleCards.where((c) => c.slug == slug).firstOrNull;
-    if (mock != null) return ApiSuccess(mock);
+    if (mock != null) return ApiSuccess(mock, fromCache: true);
     return result;
   }
 

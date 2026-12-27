@@ -2,6 +2,7 @@
 sealed class ApiResult<T> {
   const ApiResult();
 
+  bool get isNetworkError => false;
   bool get isSuccess => this is ApiSuccess<T>;
   bool get isFailure => this is ApiFailure<T>;
 
@@ -27,7 +28,10 @@ class ApiSuccess<T> extends ApiResult<T> {
   /// Raw `meta` object from the backend envelope (pagination etc.).
   final Map<String, dynamic>? meta;
 
-  const ApiSuccess(this.data, {this.message, this.meta});
+  /// A saved response was used in place of a live refresh.
+  final bool fromCache;
+
+  const ApiSuccess(this.data, {this.message, this.meta, this.fromCache = false});
 }
 
 class ApiFailure<T> extends ApiResult<T> {
@@ -36,6 +40,7 @@ class ApiFailure<T> extends ApiResult<T> {
   final dynamic originalError;
 
   /// True when the request never reached the server (offline / timeout).
+  @override
   final bool isNetworkError;
 
   const ApiFailure(

@@ -2,6 +2,7 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
@@ -13,6 +14,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/view_state.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/bank_logo.dart';
 import '../../../../core/widgets/card_thumb.dart';
@@ -82,7 +84,7 @@ class _DetailBody extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(),
         body: p.state == ViewState.error
-            ? ErrorStateView(message: p.error ?? AppStrings.generalError, onRetry: p.retry)
+            ? ErrorStateView(networkError: p.networkError, message: p.error ?? AppStrings.generalError, onRetry: p.retry)
             : const Padding(
                 padding: EdgeInsets.all(16),
                 child: Column(children: [SkeletonBox(height: 200), SizedBox(height: 16), SkeletonRow(), SkeletonRow()]),
@@ -99,6 +101,21 @@ class _DetailBody extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 120),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                if (p.state == ViewState.refreshing) ...[
+                  Center(child: LoadingDots(color: context.colors.accent, label: 'Refreshing card details')),
+                  const SizedBox(height: AppDimensions.p12),
+                ] else if (p.isShowingCached || p.error != null) ...[
+                  if (p.error != null)
+                    RefreshFailureNotice(networkError: p.networkError, onRetry: p.retry)
+                  else
+                    InlineNotice(
+                      icon: AppIcons.offline,
+                      illustration: AppAssets.offlineMark,
+                      message: 'Live details unavailable. Showing local card details. Tap to retry.',
+                      onTap: p.retry,
+                    ),
+                  const SizedBox(height: AppDimensions.p12),
+                ],
                 _TitleBlock(card: card),
                 const SizedBox(height: AppDimensions.p16),
                 _KeyNumbers(card: card),
@@ -287,8 +304,12 @@ class _SaveAction extends StatelessWidget {
           return;
         }
         final ok = await context.read<ShortlistProvider>().toggle(card.id);
-        if (!context.mounted || ok) return;
-        AppToast.error(context, message: 'Could not update your shortlist');
+        if (!context.mounted) return;
+        if (ok) {
+          AppToast.success(context, message: saved ? 'Removed from shortlist' : 'Saved to shortlist');
+        } else {
+          AppToast.error(context, message: 'Could not update your shortlist');
+        }
       },
     );
   }

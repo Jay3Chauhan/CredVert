@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -64,7 +66,7 @@ class ActionForm extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(done ? AppIcons.checkCircle : icon, size: AppDimensions.iconSm, color: done ? c.success : c.accent),
+              _ActionIcon(icon: icon, done: done),
               const SizedBox(width: AppDimensions.p8),
               Expanded(
                 child: Text(
@@ -109,6 +111,47 @@ class ActionForm extends StatelessWidget {
           ],
           if (done && action.type == ActionType.walletAdd) _VaultOffer(items: action.items),
         ],
+      ),
+    );
+  }
+}
+
+/// Only play the confirmation when an open action changes in this chat.
+/// Scrolling back to a completed action or opening history shows a still check.
+class _ActionIcon extends StatefulWidget {
+  final IconData icon;
+  final bool done;
+
+  const _ActionIcon({required this.icon, required this.done});
+
+  @override
+  State<_ActionIcon> createState() => _ActionIconState();
+}
+
+class _ActionIconState extends State<_ActionIcon> {
+  bool _animateConfirmation = false;
+
+  @override
+  void didUpdateWidget(_ActionIcon oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.done != widget.done) _animateConfirmation = widget.done;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_animateConfirmation) {
+      return const AppIllustration(
+        asset: AppAssets.assistantConfirmed,
+        fallback: AppIcons.checkCircle,
+        height: AppDimensions.iconMd,
+      );
+    }
+    return SizedBox(
+      width: AppDimensions.iconMd * AppDimensions.illustrationAspectRatio,
+      child: Icon(
+        widget.done ? AppIcons.checkCircle : widget.icon,
+        size: AppDimensions.iconMd,
+        color: widget.done ? context.colors.success : context.colors.accent,
       ),
     );
   }

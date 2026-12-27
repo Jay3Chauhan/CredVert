@@ -39,6 +39,12 @@ class AssistantProvider extends ChangeNotifier {
   int? _savingKey;
   bool isSaving(ChatMessage message) => _savingKey == message.key;
 
+  int _historyRevision = 0;
+  bool _historyRefreshFailed = false;
+  bool get historyRefreshFailed => _historyRefreshFailed;
+  bool _historyNetworkError = false;
+  bool get historyNetworkError => _historyNetworkError;
+
   ViewState _historyState = ViewState.initial;
   ViewState get historyState => _historyState;
   List<ChatSummary> _history = const [];
@@ -109,7 +115,10 @@ class AssistantProvider extends ChangeNotifier {
         throw const ApiFailure<void>('The answer ended early. Please try again.');
       }
     } on ApiFailure<void> catch (e) {
-      _update(reply.key, (m) => m.copyWith(state: MessageState.failed, error: e.message));
+      _update(
+        reply.key,
+        (m) => m.copyWith(state: MessageState.failed, error: e.message, networkError: e.isNetworkError),
+      );
     } finally {
       if (_cancel == cancel) _cancel = null;
       notifyListeners();
@@ -241,9 +250,14 @@ class AssistantProvider extends ChangeNotifier {
   // --- Chats ------------------------------------------------------------------
 
   Future<void> loadHistory() async {
+    final revision = ++_historyRevision;
+    _historyRefreshFailed = false;
     _historyState = _history.isEmpty ? ViewState.loading : ViewState.refreshing;
     notifyListeners();
     final result = await _repository.chats();
+    if (revision != _historyRevision) return;
+    _historyRefreshFailed = result.isFailure && _history.isNotEmpty;
+    _historyNetworkError = result.isNetworkError;
     result.when(
       success: (chats) {
         _history = chats;
@@ -303,6 +317,9 @@ class AssistantProvider extends ChangeNotifier {
 
   /// Call on sign-out. Nothing of one account may be left for the next.
   void reset() {
+    ++_historyRevision;
+    _historyRefreshFailed = false;
+    _historyNetworkError = false;
     _history = const [];
     _historyState = ViewState.initial;
     newChat();

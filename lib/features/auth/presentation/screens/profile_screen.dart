@@ -581,11 +581,18 @@ class _DataSection extends StatelessWidget {
           title: 'Sync wallet',
           subtitle: 'Refresh cards and catalog data',
           onTap: () async {
-            await Future.wait([
-              context.read<WalletProvider>().loadCards(isRefresh: true),
-              context.read<CatalogProvider>().refresh(),
-            ]);
-            if (context.mounted) AppToast.success(context, message: 'Up to date');
+            final wallet = context.read<WalletProvider>();
+            final catalog = context.read<CatalogProvider>();
+            await Future.wait([wallet.loadCards(isRefresh: true), catalog.refresh()]);
+            if (!context.mounted) return;
+            final error = wallet.errorMessage ?? catalog.errorMessage;
+            if (error != null) {
+              AppToast.error(context, message: error);
+            } else if (wallet.isShowingCached || catalog.isShowingCached) {
+              AppToast.warning(context, message: 'Sync incomplete. Some data may be out of date.');
+            } else {
+              AppToast.success(context, message: 'Up to date');
+            }
           },
         ),
         SettingsTile(

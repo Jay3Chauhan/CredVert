@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -14,6 +15,7 @@ import '../../../../core/utils/view_state.dart';
 import '../../../../core/widgets/animated_amount.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_chip.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/card_thumb.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -40,12 +42,15 @@ class AdvisorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = context.select<RemoteConfigController, bool>((c) => c.config.advisorEnabled);
     if (!enabled) {
-      return Padding(
-        padding: EdgeInsets.only(bottom: context.navClearance),
-        child: const EmptyStateView(
-          icon: AppIcons.sparkles,
-          title: 'Recommendations are paused',
-          message: 'Card suggestions are temporarily unavailable. Your wallet and saved cards are unchanged.',
+      return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: context.navClearance),
+          child: const EmptyStateView(
+            illustration: AppAssets.featurePaused,
+            icon: AppIcons.sparkles,
+            title: 'Recommendations are paused',
+            message: 'Card suggestions are temporarily unavailable. Your wallet and saved cards are unchanged.',
+          ),
         ),
       );
     }
@@ -521,6 +526,7 @@ class _ResultSection extends StatelessWidget {
     if (rec == null) {
       if (advisor.state == ViewState.error) {
         return ErrorStateView(
+          networkError: advisor.networkError,
           message: advisor.errorMessage ?? AppStrings.generalError,
           onRetry: () => context.read<AdvisorProvider>().refresh(),
         );
@@ -536,17 +542,22 @@ class _ResultSection extends StatelessWidget {
     }
 
     final hero = rec.topCard ?? rec.marketBest;
+    final rankedOffline = advisor.networkError && advisor.errorMessage == null;
     return AnimatedOpacity(
       duration: AppDimensions.fastAnim,
       opacity: advisor.state == ViewState.refreshing ? 0.6 : 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (advisor.errorMessage != null && !advisor.state.isRefreshing) ...[
+            RefreshFailureNotice(networkError: advisor.networkError, onRetry: advisor.refresh),
+            const SizedBox(height: AppDimensions.p12),
+          ],
           Row(
             children: [
               Expanded(child: Overline(rec.hasWalletPick ? AppStrings.homeBestCard : AppStrings.homeBenchmark)),
               if (advisor.state == ViewState.refreshing)
-                const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6)),
+                LoadingDots(color: context.colors.accent, height: AppDimensions.iconSm, label: 'Updating recommendation'),
             ],
           ),
           const SizedBox(height: 10),
@@ -588,7 +599,12 @@ class _ResultSection extends StatelessWidget {
             for (final insight in rec.insights)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: InlineNotice(icon: AppIcons.lightbulb, message: insight, color: context.colors.warning),
+                child: InlineNotice(
+                  icon: rankedOffline ? AppIcons.offline : AppIcons.lightbulb,
+                  illustration: rankedOffline ? AppAssets.offlineMark : null,
+                  message: insight,
+                  color: context.colors.warning,
+                ),
               ),
           ],
         ],

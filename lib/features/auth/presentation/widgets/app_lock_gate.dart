@@ -1,15 +1,15 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/storage/secure_vault_service.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../../../wallet/presentation/providers/wallet_provider.dart';
 
@@ -120,18 +120,18 @@ class _LockedView extends StatelessWidget {
             child: Column(
               children: [
                 const Spacer(flex: 2),
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(gradient: AppColors.goldGradient, shape: BoxShape.circle),
-                  child: const Icon(AppIcons.keyhole, size: 30, color: AppColors.black),
-                )
-                    .animate(onPlay: (ctrl) => ctrl.repeat(reverse: true))
-                    .scale(begin: const Offset(1, 1), end: const Offset(1.05, 1.05), duration: 1400.ms),
+                const Flexible(
+                  flex: 2,
+                  child: AppIllustration(
+                    asset: AppAssets.vaultLocked,
+                    fallback: AppIcons.keyhole,
+                    height: AppDimensions.compactIllustrationHeight,
+                  ),
+                ),
                 const SizedBox(height: AppDimensions.p20),
                 Text('${AppStrings.appName} is locked', style: context.text.headlineMedium),
                 const SizedBox(height: AppDimensions.p6),
-                Text('Unlock with your fingerprint or face', style: context.text.bodyMedium),
+                Text('Unlock with your fingerprint or face', style: context.text.bodyMedium, textAlign: TextAlign.center),
                 const Spacer(flex: 3),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 320),

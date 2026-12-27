@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_typography.dart';
+import '../../../../core/network/api_result.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/card_thumb.dart';
 import '../../../../core/widgets/state_views.dart';
@@ -30,12 +33,17 @@ class CompareScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Compare cards')),
       body: cards.length < 2
-          ? EmptyStateView(
-              icon: AppIcons.compare,
-              title: 'Pick at least 2 cards',
-              message: 'Open a card and tap Compare at the bottom. Add up to 4 cards.',
-              secondaryLabel: 'Back to Explore',
-              onSecondary: () => Navigator.pop(context),
+          ? Center(
+              child: SingleChildScrollView(
+                child: EmptyStateView(
+                  illustration: AppAssets.compareCards,
+                  icon: AppIcons.compare,
+                  title: 'Pick at least 2 cards',
+                  message: 'Open a card and tap Compare at the bottom. Add up to 4 cards.',
+                  secondaryLabel: 'Back to Explore',
+                  onSecondary: () => Navigator.pop(context),
+                ),
+              ),
             )
           : _CompareTable(cards: cards),
     );
@@ -128,7 +136,10 @@ class _CompareTable extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            _ServerCompare(slugs: [for (final card in cards) card.slug]),
+            _ServerCompare(
+              key: ValueKey(cards.map((c) => c.slug).join(',')),
+              slugs: [for (final card in cards) card.slug],
+            ),
           ],
         ),
       ).animate().fadeIn(duration: AppDimensions.mediumAnim);
@@ -246,31 +257,50 @@ class _MetricRow extends StatelessWidget {
 
 class _ServerCompare extends StatefulWidget {
   final List<String> slugs;
-  const _ServerCompare({required this.slugs});
+  const _ServerCompare({super.key, required this.slugs});
 
   @override
   State<_ServerCompare> createState() => _ServerCompareState();
 }
 
-/// Holds the one-off compare request for the selected slugs.
+/// Local metrics remain available while the category comparison loads.
 class _ServerCompareState extends State<_ServerCompare> {
-  late final Future<CardCompareResult?> _request =
-      context.read<ContentRepository>().compare(widget.slugs).then((r) => r.dataOrNull);
+  late final _request = ValueNotifier(_fetch());
+
+  Future<ApiResult<CardCompareResult>> _fetch() => context.read<ContentRepository>().compare(widget.slugs);
+
+  @override
+  void dispose() {
+    _request.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<CardCompareResult?>(
-      future: _request,
-      builder: (context, snapshot) => AnimatedSize(
-        duration: AppDimensions.mediumAnim,
-        alignment: Alignment.topCenter,
-        child: _content(context, snapshot.data),
+    return ValueListenableBuilder(
+      valueListenable: _request,
+      builder: (context, request, _) => FutureBuilder<ApiResult<CardCompareResult>>(
+        future: request,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return Center(child: LoadingDots(color: context.colors.accent, label: 'Comparing categories'));
+          }
+          final result = snapshot.data;
+          if (result case ApiSuccess(:final data)) return _content(context, data);
+          final offline = result?.isNetworkError ?? false;
+          return InlineNotice(
+            icon: offline ? AppIcons.offline : AppIcons.warning,
+            illustration: offline ? AppAssets.offlineMark : AppAssets.alert,
+            message: 'Live comparison unavailable. Tap to retry.',
+            onTap: () => _request.value = _fetch(),
+          );
+        },
       ),
     );
   }
 
-  Widget _content(BuildContext context, CardCompareResult? result) {
-    if (result == null || (result.rows.isEmpty && result.categoryRates.isEmpty)) return const SizedBox.shrink();
+  Widget _content(BuildContext context, CardCompareResult result) {
+    if (result.rows.isEmpty && result.categoryRates.isEmpty) return const SizedBox.shrink();
     final c = context.colors;
     String show(num? value) {
       if (value == null) return '—';

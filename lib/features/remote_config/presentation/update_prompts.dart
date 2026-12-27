@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_assets.dart';
+import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../core/firebase/analytics_service.dart';
 import '../../../core/utils/context_ext.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_illustration.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/app_surface.dart';
 import 'open_remote_link.dart';
@@ -91,13 +94,15 @@ class _SoftUpdateSheet extends StatelessWidget {
     final latest = config.latestVersion?.label;
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(AppDimensions.p20, 0, AppDimensions.p20, AppDimensions.p20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconHalo(icon: AppIcons.download, color: colors.accent, size: 44, iconSize: 20, circle: true),
+            const Center(
+              child: AppIllustration(asset: AppAssets.update, fallback: AppIcons.download, height: AppDimensions.compactIllustrationHeight),
+            ),
             const SizedBox(height: 14),
             Text(config.updateTitle, style: context.text.headlineSmall),
             const SizedBox(height: 8),

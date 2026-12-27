@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -55,20 +56,34 @@ class WalletScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           slivers: [
             _WalletAppBar(count: wallet.cards.length, mode: wallet.viewMode, hasCards: hasCards),
+            if (hasCards && wallet.isShowingCached)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.gutter(), vertical: AppDimensions.p8),
+                  child: InlineNotice(
+                    icon: AppIcons.offline,
+                    illustration: AppAssets.offlineMark,
+                    message: 'Live wallet unavailable. Showing saved cards.',
+                    onTap: () => wallet.loadCards(isRefresh: true),
+                  ),
+                ),
+              ),
             if (wallet.state == ViewState.loading && !hasCards)
               const SliverToBoxAdapter(child: _WalletSkeleton())
             else if (wallet.state == ViewState.error && !hasCards)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: ErrorStateView(
+                  networkError: wallet.networkError,
+                  bottomClearance: context.navClearance,
                   message: wallet.errorMessage ?? AppStrings.generalError,
                   onRetry: () => context.read<WalletProvider>().loadCards(),
                 ),
               )
             else if (!hasCards)
-              SliverFillRemaining(
-                hasScrollBody: false,
+              TabEmptyState(
                 child: EmptyStateView(
+                  illustration: AppAssets.walletEmpty,
                   icon: AppIcons.cardholder,
                   title: AppStrings.walletEmptyTitle,
                   message: AppStrings.walletEmptyBody,
@@ -84,7 +99,8 @@ class WalletScreen extends StatelessWidget {
               const SliverToBoxAdapter(child: WalletOverview()),
             ] else
               const _ManageList(),
-            SliverToBoxAdapter(child: SizedBox(height: context.navClearance)),
+            if (hasCards || wallet.state == ViewState.loading)
+              SliverToBoxAdapter(child: SizedBox(height: context.navClearance)),
           ],
         ),
       ),

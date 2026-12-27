@@ -17,6 +17,9 @@ class CatalogProvider extends ChangeNotifier {
 
   static const int maxCompare = 4;
 
+  bool _networkError = false;
+  bool get networkError => _networkError;
+
   ViewState _state = ViewState.initial;
   ViewState get state => _state;
 
@@ -43,6 +46,8 @@ class CatalogProvider extends ChangeNotifier {
   bool get hasNext => _hasNext;
   bool _isLoadingMore = false;
   bool get isLoadingMore => _isLoadingMore;
+  bool _loadMoreNetworkError = false;
+  bool get loadMoreNetworkError => _loadMoreNetworkError;
   String? _loadMoreError;
   String? get loadMoreError => _loadMoreError;
   bool _fromCache = false;
@@ -75,6 +80,7 @@ class CatalogProvider extends ChangeNotifier {
     final seq = ++_requestSeq;
     final result = await _repository.getCards(query: _query, page: 1, forceRefresh: force);
     if (seq != _requestSeq) return; // A newer query superseded this one.
+    _networkError = result.isNetworkError;
 
     result.when(
       success: (paged) {
@@ -116,7 +122,10 @@ class CatalogProvider extends ChangeNotifier {
         _total = paged.total;
         _hasNext = paged.hasNext;
       },
-      failure: (message, _) => _loadMoreError = message,
+      failure: (message, _) {
+        _loadMoreNetworkError = result.isNetworkError;
+        _loadMoreError = message;
+      },
     );
     _isLoadingMore = false;
     notifyListeners();

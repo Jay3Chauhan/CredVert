@@ -18,6 +18,9 @@ class AdvisorProvider extends ChangeNotifier {
 
   static const List<double> quickAmounts = [500, 2000, 5000, 10000, 25000];
 
+  bool _networkError = false;
+  bool get networkError => _networkError;
+
   ViewState _state = ViewState.initial;
   ViewState get state => _state;
 
@@ -118,6 +121,7 @@ class AdvisorProvider extends ChangeNotifier {
       cardIds: _useLocalRanking ? _wallet.map((c) => c.cardId).where((id) => id > 0).toList() : const [],
     );
     if (seq != _seq) return;
+    _networkError = result.isNetworkError;
 
     final local = WalletRanker.rank(_wallet, spend: _spendAmount, isInternational: _isInternational);
 
@@ -143,7 +147,7 @@ class AdvisorProvider extends ChangeNotifier {
             isInternational: _isInternational,
             topCard: local.first,
             alternatives: local.skip(1).toList(),
-            insights: const ['Offline — ranked on your device using base reward rates.'],
+            insights: const ['Ranked on your device using base reward rates.'],
             source: RecommendationSource.onDevice,
           );
           _errorMessage = null;

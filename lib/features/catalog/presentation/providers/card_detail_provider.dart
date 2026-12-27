@@ -17,6 +17,12 @@ class CardDetailProvider extends ChangeNotifier {
   CatalogCard? _card;
   CatalogCard? get card => _card;
 
+  bool _isShowingCached = false;
+  bool get isShowingCached => _isShowingCached;
+
+  bool _networkError = false;
+  bool get networkError => _networkError;
+
   ViewState _state = ViewState.loading;
   ViewState get state => _state;
 
@@ -31,8 +37,11 @@ class CardDetailProvider extends ChangeNotifier {
   Future<void> _load() async {
     final result = await _repository.getCardBySlug(slug);
     if (_disposed) return;
+    _networkError = result.isNetworkError;
     switch (result) {
-      case ApiSuccess(:final data):
+      case ApiSuccess(:final data, :final fromCache):
+        _isShowingCached = fromCache;
+        _error = null;
         _card = data;
         _state = ViewState.loaded;
         notifyListeners();
@@ -56,7 +65,7 @@ class CardDetailProvider extends ChangeNotifier {
   }
 
   Future<void> retry() async {
-    _state = ViewState.loading;
+    _state = _card == null ? ViewState.loading : ViewState.refreshing;
     notifyListeners();
     await _load();
   }

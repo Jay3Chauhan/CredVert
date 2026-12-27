@@ -2,6 +2,32 @@
 class AppAssets {
   const AppAssets._();
 
+  // Local, self-contained Lottie illustrations.
+  static const cardFan = 'assets/lottie/card_fan.json';
+  static const vaultLocked = 'assets/lottie/vault_locked.json';
+  static const walletEmpty = 'assets/lottie/wallet_empty.json';
+  static const shortlistEmpty = 'assets/lottie/shortlist_empty.json';
+  static const compareCards = 'assets/lottie/compare_cards.json';
+  static const noResults = 'assets/lottie/no_results.json';
+  static const spendingEmpty = 'assets/lottie/spending_empty.json';
+
+  static const assistantWelcome = 'assets/lottie/assistant_welcome.json';
+  static const assistantHistory = 'assets/lottie/assistant_history.json';
+  static const assistantSearching = 'assets/lottie/assistant_searching.json';
+  static const assistantWriting = 'assets/lottie/assistant_writing.json';
+  static const assistantConfirmed = 'assets/lottie/assistant_confirmed.json';
+
+  static const loadingCards = 'assets/lottie/loading_cards.json';
+  static const loadingDots = 'assets/lottie/loading_dots.json';
+  static const loadError = 'assets/lottie/load_error.json';
+  static const offline = 'assets/lottie/offline.json';
+  static const offlineMark = 'assets/lottie/offline_mark.json';
+  static const alert = 'assets/lottie/alert.json';
+  static const success = 'assets/lottie/success.json';
+  static const maintenance = 'assets/lottie/maintenance.json';
+  static const update = 'assets/lottie/update.json';
+  static const featurePaused = 'assets/lottie/feature_paused.json';
+
   // Network Logos (PNG - High Resolution 512x512 with transparent background)
   static const String logoVisa = 'assets/network-logo/visa.png';
   static const String logoMastercard = 'assets/network-logo/mastercard.png';

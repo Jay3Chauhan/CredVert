@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_dimensions.dart';
 import '../utils/context_ext.dart';
+import 'app_illustration.dart';
 import 'app_surface.dart';
 
 enum AppButtonVariant { primary, tonal, outline, ghost, danger }
@@ -80,12 +81,7 @@ class AppButton extends StatelessWidget {
     final content = AnimatedSwitcher(
       duration: AppDimensions.fastAnim,
       child: isLoading
-          ? SizedBox(
-              key: const ValueKey('loading'),
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-            )
+          ? LoadingDots(color: fg, label: '$label, loading')
           : Row(
               key: const ValueKey('label'),
               mainAxisSize: MainAxisSize.min,

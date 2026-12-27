@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/utils/context_ext.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_illustration.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/app_surface.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -128,21 +130,25 @@ class _Welcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final still = MediaQuery.disableAnimationsOf(context);
     final suggestions = context.select<AssistantProvider, List<String>?>((p) => p.status?.suggestions);
     return ListView(
       padding: EdgeInsets.symmetric(horizontal: context.gutter(), vertical: AppDimensions.p24),
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconHalo(icon: AppIcons.sparkles, size: 52, iconSize: 24, color: c.accent, circle: true),
+        const Center(
+          child: AppIllustration(
+            asset: AppAssets.assistantWelcome,
+            fallback: AppIcons.sparkles,
+            height: AppDimensions.compactIllustrationHeight,
+          ),
         ),
-        const SizedBox(height: AppDimensions.p16),
-        Text('Which card should you use?', style: context.text.displaySmall),
+        const SizedBox(height: AppDimensions.p12),
+        Text('Which card should you use?', style: context.text.displaySmall, textAlign: TextAlign.center),
         const SizedBox(height: AppDimensions.p8),
         Text(
-          'Ask about any Indian credit card. Every figure is checked against our own card data. '
-          'You can also add your cards and see what is due, just by asking.',
+          'Compare Indian credit cards, add a card to your wallet, or check when a payment is due.',
           style: context.text.bodyLarge,
+          textAlign: TextAlign.center,
         ),
         const SizedBox(height: AppDimensions.p24),
         if (suggestions == null)
@@ -165,7 +171,10 @@ class _Welcome extends StatelessWidget {
                   ],
                 ),
               ),
-            ).animate().fadeIn(delay: AppDimensions.staggerStep * i, duration: AppDimensions.mediumAnim),
+            ).animate(autoPlay: !still, value: still ? 1 : null).fadeIn(
+              delay: AppDimensions.staggerStep * i,
+              duration: AppDimensions.mediumAnim,
+            ),
       ],
     );
   }

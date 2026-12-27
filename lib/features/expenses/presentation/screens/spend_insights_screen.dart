@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_icons.dart';
 import '../../../../core/constants/app_strings.dart';
@@ -78,6 +79,7 @@ class SpendInsightsScreen extends StatelessWidget {
           final provider = context.read<ExpenseProvider>();
           if (state.isError) {
             return ErrorStateView(
+              bottomClearance: context.navClearance,
               message: provider.errorMessage ?? 'Could not load your spends.',
               onRetry: provider.refresh,
             );
@@ -117,18 +119,22 @@ class _EmptyInsights extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    final smsSupported = context.select<ExpenseProvider, bool>((p) => p.isSmsSupported);
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: AppDimensions.screenPadding,
-      children: [
-        const TrackingStatusBanner(),
-        const SizedBox(height: AppDimensions.p16),
-        EmptyStateView(
-          title: AppStrings.emptySpends,
-          message: AppStrings.emptySpendsPrompt,
-          icon: AppIcons.insights,
-          buttonLabel: 'Add a spend',
-          onButtonPressed: () => AddTransactionScreen.open(context),
+      slivers: [
+        const SliverToBoxAdapter(
+          child: Padding(padding: AppDimensions.screenPadding, child: TrackingStatusBanner()),
+        ),
+        TabEmptyState(
+          child: EmptyStateView(
+            illustration: AppAssets.spendingEmpty,
+            title: AppStrings.emptySpends,
+            message: smsSupported ? AppStrings.emptySpendsPrompt : AppStrings.emptySpendsManualPrompt,
+            icon: AppIcons.insights,
+            actionLabel: 'Add a spend',
+            onAction: () => AddTransactionScreen.open(context),
+          ),
         ),
       ],
     );

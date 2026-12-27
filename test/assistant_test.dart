@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:credvert/core/constants/app_assets.dart';
+import 'package:credvert/core/constants/app_dimensions.dart';
 import 'package:credvert/core/network/api_result.dart';
 import 'package:credvert/core/network/server_events.dart';
 import 'package:credvert/core/storage/local_cache_service.dart';
 import 'package:credvert/core/theme/app_theme.dart';
 import 'package:credvert/core/utils/message_sanitizer.dart';
+import 'package:credvert/core/widgets/app_illustration.dart';
 import 'package:credvert/features/assistant/data/models/chat_json.dart';
 import 'package:credvert/features/assistant/domain/entities/chat.dart';
 import 'package:credvert/features/assistant/domain/repositories/assistant_repository.dart';
@@ -18,6 +21,7 @@ import 'package:credvert/features/wallet/presentation/providers/wallet_provider.
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -354,6 +358,84 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
+    Finder art(String asset) =>
+        find.byWidgetPredicate((widget) => widget is AppIllustration && widget.asset == asset);
+
+    testWidgets('a short screen keeps chat history scrollable at large text sizes', (tester) async {
+      final provider = await _provider(FakeAssistantRepository());
+      await show(tester, provider, theme: AppTheme.lightTheme, textScale: 1.3, size: const Size(320, 520));
+      expect(art(AppAssets.assistantWelcome), findsOneWidget);
+      await tester.tap(find.byTooltip('Your chats'));
+      await tester.pumpAndSettle();
+      expect(art(AppAssets.assistantHistory), findsOneWidget);
+      await tester.ensureVisible(find.text('No chats yet'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI may see my card names'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('waiting animation changes with sources and stops on first text', (tester) async {
+      final events = StreamController<AnswerEvent>();
+      final provider = await _provider(FakeAssistantRepository([() => events.stream]));
+      await show(tester, provider, textScale: 1.3, size: const Size(320, 560));
+      final reply = provider.send('Compare two cards');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final search = art(AppAssets.assistantSearching);
+      expect(tester.getSize(search).height, AppDimensions.avatarSm);
+      expect(tester.widget<LottieBuilder>(find.byType(LottieBuilder)).repeat, isTrue);
+
+      events.add(_started(details: const AnswerDetails(sources: [ChatSource(number: 1, title: 'Card')])));
+      await tester.pump();
+      expect(search, findsNothing);
+      expect(art(AppAssets.assistantWriting), findsOneWidget);
+      events.add(const AnswerText('Here are the cards.'));
+      await tester.pump();
+      expect(find.byType(AppIllustration), findsNothing);
+      events.add(const AnswerFinished(messageId: 2));
+      await events.close();
+      await reply;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reduced motion keeps the waiting illustration still until failure', (tester) async {
+      tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final events = StreamController<AnswerEvent>();
+      final provider = await _provider(FakeAssistantRepository([() => events.stream]));
+      await show(tester, provider);
+      final reply = provider.send('Which card?');
+      await tester.pumpAndSettle();
+      expect(tester.widget<LottieBuilder>(find.byType(LottieBuilder)).repeat, isFalse);
+      expect(tester.widget<RawLottie>(find.byType(RawLottie)).progress, 1);
+      events.addError(const ApiFailure<void>('Offline', isNetworkError: true));
+      await events.close();
+      await reply;
+      await tester.pumpAndSettle();
+      expect(art(AppAssets.assistantSearching), findsNothing);
+      expect(art(AppAssets.offlineMark), findsOneWidget);
+      expect(tester.widget<RawLottie>(find.byType(RawLottie)).progress, 1);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('an interrupted answer shows an alert until a retry succeeds', (tester) async {
+      final provider = await _provider(FakeAssistantRepository([
+        () => Stream.error(const ApiFailure<void>('The answer ended early. Please try again.')),
+        () => _reply('Here is the result.'),
+      ]));
+      await show(tester, provider, theme: AppTheme.lightTheme, size: const Size(320, 640), textScale: 1.3);
+      await provider.send('Which card?');
+      await tester.pumpAndSettle();
+      expect(art(AppAssets.alert), findsOneWidget);
+      expect(art(AppAssets.offlineMark), findsNothing);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(art(AppAssets.alert), findsNothing);
+      expect(provider.messages.last.state, MessageState.done);
+    });
+
     testWidgets('the first question explains where it goes', (tester) async {
       final repository = FakeAssistantRepository([() => _reply('Hello **there**')]);
       final provider = await _provider(repository, noticeSeen: false);
@@ -369,7 +451,8 @@ void main() {
 
     testWidgets('a card is added from the form', (tester) async {
       final repository = FakeAssistantRepository([() => _reply('Add **HDFC Infinia Metal**?', action: _addAction())]);
-      await show(tester, await _provider(repository));
+      final provider = await _provider(repository);
+      await show(tester, provider);
       await tester.enterText(find.byType(TextField), 'add infinia due 5th');
       await tester.pump();
       await tester.tap(find.bySemanticsLabel('Send'));
@@ -387,6 +470,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.decisions.single.items.single.fields.dueDay, 12);
       expect(find.text('Added to your wallet'), findsOneWidget);
+      expect(art(AppAssets.assistantConfirmed), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await show(tester, provider);
+      expect(find.text('Added to your wallet'), findsOneWidget);
+      expect(art(AppAssets.assistantConfirmed), findsNothing);
     });
 
     testWidgets('fits small phones with large text, in both themes', (tester) async {

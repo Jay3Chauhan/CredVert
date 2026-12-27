@@ -243,6 +243,7 @@ class ChatMessage {
   final String text;
   final MessageState state;
   final String? error;
+  final bool networkError;
 
   /// The question this message answers.
   final String question;
@@ -258,6 +259,7 @@ class ChatMessage {
     this.text = '',
     this.state = MessageState.waiting,
     this.error,
+    this.networkError = false,
     this.serverId,
     this.conversationId,
     this.rating,
@@ -270,6 +272,7 @@ class ChatMessage {
     String? text,
     MessageState? state,
     String? error,
+    bool? networkError,
     int? serverId,
     String? conversationId,
     int? Function()? rating,
@@ -282,6 +285,7 @@ class ChatMessage {
         text: text ?? this.text,
         state: state ?? this.state,
         error: error ?? this.error,
+        networkError: networkError ?? this.networkError,
         serverId: serverId ?? this.serverId,
         conversationId: conversationId ?? this.conversationId,
         rating: rating == null ? this.rating : rating(),

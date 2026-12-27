@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
+import '../constants/app_assets.dart';
 import '../constants/app_dimensions.dart';
 import '../constants/app_icons.dart';
 import '../storage/secure_vault_service.dart';
+import '../widgets/app_illustration.dart';
 import 'context_ext.dart';
 import 'haptics_helper.dart';
 
@@ -69,6 +71,7 @@ class AppToast {
       autoCloseDuration: Duration(seconds: seconds),
       alignment: Alignment.topCenter,
       builder: (ctx, item) => _ToastBody(
+        type: type,
         tone: tone,
         icon: icon,
         title: title,
@@ -80,6 +83,7 @@ class AppToast {
 }
 
 class _ToastBody extends StatelessWidget {
+  final AppToastType type;
   final Color tone;
   final IconData icon;
   final String? title;
@@ -87,6 +91,7 @@ class _ToastBody extends StatelessWidget {
   final VoidCallback onDismiss;
 
   const _ToastBody({
+    required this.type,
     required this.tone,
     required this.icon,
     required this.title,
@@ -116,8 +121,15 @@ class _ToastBody extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(icon, size: 18, color: tone),
-                    const SizedBox(width: 10),
+                    if (type == AppToastType.success || type == AppToastType.error)
+                      AppIllustration(
+                        asset: type == AppToastType.success ? AppAssets.success : AppAssets.alert,
+                        fallback: icon,
+                        height: AppDimensions.iconLg,
+                      )
+                    else
+                      Icon(icon, size: AppDimensions.iconMd, color: tone),
+                    const SizedBox(width: AppDimensions.p8),
                     Expanded(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,

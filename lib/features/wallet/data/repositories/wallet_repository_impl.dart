@@ -140,9 +140,8 @@ class WalletRepositoryImpl implements WalletRepository {
         await _writeLocal(withFlags);
         return ApiSuccess(_applyOrder(withFlags));
       }
-      if (local.isEmpty && remote is ApiFailure<List<UserCard>> && !remote.isNetworkError) {
-        return ApiFailure(remote.message, statusCode: remote.statusCode);
-      }
+      if (local.isEmpty) return remote;
+      return ApiSuccess(_applyOrder(await _withVaultFlags(local)), fromCache: true);
     }
 
     return ApiSuccess(_applyOrder(await _withVaultFlags(local)));

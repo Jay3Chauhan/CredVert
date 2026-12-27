@@ -5,7 +5,8 @@ class ApiEndpoints {
   /// Override at build time: `--dart-define=API_BASE_URL=https://staging.example.com/api/v1`
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://credit.jaychauhan.tech/api/v1',
+    // defaultValue: 'https://credit.jaychauhan.tech/api/v1',
+    defaultValue: 'http://localhost:8000/api/v1',
   );
 
   static const Duration connectTimeout = Duration(seconds: 10);
