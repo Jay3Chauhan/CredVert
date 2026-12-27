@@ -50,6 +50,17 @@ class UserCard {
   /// about 18 days after the statement. Day 31 lands on the month's last day.
   DateTime? get estimatedDueDate => dueDay != null ? _nextMonthDay(dueDay) : nextStatementDate?.add(const Duration(days: 18));
 
+  /// Whole calendar days until payment: 0 today, 1 tomorrow. Counting hours
+  /// instead would say 8 days on the evening of the 9th day before.
+  int? get daysUntilDue {
+    final due = estimatedDueDate;
+    if (due == null) return null;
+    final now = DateTime.now();
+    return DateTime.utc(due.year, due.month, due.day)
+        .difference(DateTime.utc(now.year, now.month, now.day))
+        .inDays;
+  }
+
   static DateTime? _nextMonthDay(int? day) {
     if (day == null) return null;
     final now = DateTime.now();

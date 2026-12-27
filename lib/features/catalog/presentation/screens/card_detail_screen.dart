@@ -19,6 +19,7 @@ import '../../../../core/widgets/card_thumb.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../assistant/presentation/widgets/ask_entry.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../calculator/presentation/providers/calculator_provider.dart';
 import '../../../content/content_actions.dart';
@@ -103,6 +104,7 @@ class _DetailBody extends StatelessWidget {
                 _KeyNumbers(card: card),
                 const SizedBox(height: AppDimensions.p12),
                 _EstimateCard(card: card),
+                AskAboutCardButton(cardId: card.id, name: card.shortName),
                 if (card.overview != null && card.overview!.isNotEmpty) ...[
                   const SectionHeader(title: 'About this card', padding: EdgeInsets.fromLTRB(0, AppDimensions.p24, 0, AppDimensions.p8)),
                   _Overview(text: card.overview!),

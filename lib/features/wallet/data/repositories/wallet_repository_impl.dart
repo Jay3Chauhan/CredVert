@@ -122,7 +122,18 @@ class WalletRepositoryImpl implements WalletRepository {
       if (remote case ApiSuccess(:final data)) {
         // Server has no rate/fee fields on the summary: keep the richer local copy when present.
         final byId = {for (final c in local) c.id: c};
-        final merged = data.map((c) => byId[c.id]?.copyWith(nickname: c.nickname, last4Digits: c.last4Digits, billingCycleDay: c.billingCycleDay) ?? c).toList();
+        final merged = data
+            .map(
+              (c) =>
+                  byId[c.id]?.copyWith(
+                    nickname: c.nickname,
+                    last4Digits: c.last4Digits,
+                    billingCycleDay: c.billingCycleDay,
+                    dueDay: c.dueDay,
+                  ) ??
+                  c,
+            )
+            .toList();
         final remoteIds = data.map((c) => c.id).toSet();
         merged.addAll(await _uploadLocalOnly(local.where((c) => c.id >= _localIdFloor && !remoteIds.contains(c.id))));
         final withFlags = await _withVaultFlags(merged);
@@ -189,7 +200,12 @@ class WalletRepositoryImpl implements WalletRepository {
   }
 
   @override
-  Future<ApiResult<UserCard>> updateUserCard(UserCard card, {String? nickname, int? billingCycleDay}) async {
+  Future<ApiResult<UserCard>> updateUserCard(
+    UserCard card, {
+    String? nickname,
+    int? billingCycleDay,
+    int? dueDay,
+  }) async {
     if (_isSignedIn) {
       final remote = await _apiClient.patch<UserCard>(
         path: ApiEndpoints.userCardById(card.id),
@@ -197,6 +213,7 @@ class WalletRepositoryImpl implements WalletRepository {
           'nickname': ?nickname,
           'billing_cycle_day': ?billingCycleDay,
           'statement_day': ?billingCycleDay,
+          'due_day': ?dueDay,
         },
         fromJson: (data) => UserCardModel.fromJson(data as Map<String, dynamic>),
       );
@@ -205,7 +222,7 @@ class WalletRepositoryImpl implements WalletRepository {
       }
     }
 
-    final updated = card.copyWith(nickname: nickname, billingCycleDay: billingCycleDay);
+    final updated = card.copyWith(nickname: nickname, billingCycleDay: billingCycleDay, dueDay: dueDay);
     final local = _readLocal();
     final index = local.indexWhere((c) => c.id == card.id);
     if (index == -1) {
@@ -228,10 +245,15 @@ class WalletRepositoryImpl implements WalletRepository {
         return ApiFailure(remote.message, statusCode: remote.statusCode);
       }
     }
+    await forgetRemovedCard(userCardId);
+    return const ApiSuccess(true);
+  }
+
+  @override
+  Future<void> forgetRemovedCard(int userCardId) async {
     await _vault.deleteCardSecrets(userCardId);
     await _writeLocal(_readLocal()..removeWhere((c) => c.id == userCardId));
     await _cache.setWalletOrder(_cache.getWalletOrder()..remove(userCardId));
-    return const ApiSuccess(true);
   }
 
   @override

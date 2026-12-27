@@ -20,6 +20,7 @@ import '../../../../core/widgets/card_thumb.dart';
 import '../../../../core/widgets/countdown_ring.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../assistant/presentation/widgets/ask_entry.dart';
 import '../../../catalog/presentation/screens/card_detail_screen.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../../domain/entities/user_card.dart';
@@ -114,6 +115,8 @@ class _WalletAppBar extends StatelessWidget {
       ),
       toolbarHeight: 64,
       actions: [
+        const AskIconButton(),
+        const SizedBox(width: 8),
         if (hasCards)
           AppIconButton(
             icon: mode == WalletViewMode.stack ? AppIcons.viewList : AppIcons.viewStack,
@@ -465,7 +468,7 @@ class _FocusedCardDetails extends StatelessWidget {
     final dateFmt = DateFormat('d MMM');
     final statement = card.nextStatementDate;
     final due = card.estimatedDueDate;
-    final daysToDue = due?.difference(DateTime.now()).inDays;
+    final daysToDue = card.daysUntilDue;
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: context.gutter()),
@@ -522,7 +525,7 @@ class _FocusedCardDetails extends StatelessWidget {
                         Divider(height: 1, indent: 52, color: c.border),
                         _InfoRow(
                           icon: AppIcons.bell,
-                          title: 'Estimated due date',
+                          title: card.dueDay == null ? 'Estimated due date' : 'Payment due',
                           value: '${dateFmt.format(due)} · ${daysToDue! <= 0 ? 'today' : '$daysToDue days'}',
                           valueColor: daysToDue <= 5 ? c.warning : null,
                         ),
@@ -531,7 +534,11 @@ class _FocusedCardDetails extends StatelessWidget {
                       _InfoRow(
                         icon: card.hasVaultDetails ? AppIcons.shieldFill : AppIcons.shield,
                         iconColor: card.hasVaultDetails ? c.success : c.textTertiary,
-                        title: card.hasVaultDetails ? 'Secured in hardware vault' : 'Only last 4 digits saved',
+                        title: card.hasVaultDetails
+                            ? 'Secured in hardware vault'
+                            : card.last4Digits.contains(RegExp(r'\d'))
+                                ? 'Only last 4 digits saved'
+                                : 'No card number saved',
                         value: card.hasVaultDetails ? 'Biometric' : '',
                       ),
                       if (card.cardSlug != null) ...[

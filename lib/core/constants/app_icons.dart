@@ -142,6 +142,15 @@ class AppIcons {
   static const IconData ticket = LucideIcons.ticket;
   static const IconData car = LucideIcons.car;
 
+  // AI assistant
+  static const IconData send = LucideIcons.arrowUp;
+  static const IconData stop = LucideIcons.square;
+  static const IconData history = LucideIcons.history;
+  static const IconData newChat = LucideIcons.squarePen;
+  static const IconData guide = LucideIcons.bookOpen;
+  static const IconData thumbsUp = LucideIcons.thumbsUp;
+  static const IconData thumbsDown = LucideIcons.thumbsDown;
+
   // Spend tracking
   static const IconData navSpends = LucideIcons.chartColumn;
   static const IconData navSpendsActive = LucideIcons.chartColumn;

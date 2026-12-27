@@ -17,6 +17,9 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/context_ext.dart';
 import 'features/advisor/data/repositories/advisor_repository_impl.dart';
 import 'features/advisor/presentation/providers/advisor_provider.dart';
+import 'features/assistant/data/repositories/assistant_repository_impl.dart';
+import 'features/assistant/presentation/providers/assistant_provider.dart';
+import 'features/assistant/presentation/screens/assistant_screen.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/screens/auth_screen.dart';
@@ -82,8 +85,18 @@ Future<void> main() async {
   final home = HomeProvider(content);
   final shortlist = ShortlistProvider(content);
   final navigation = NavigationProvider();
+  final assistant = AssistantProvider(AssistantRepositoryImpl(api), cache);
 
   api.onUnauthorized = auth.handleSessionExpired;
+  // A change confirmed in the chat shows up in the wallet and shortlist at once.
+  assistant
+    ..onWalletChanged = (removedIds) async {
+      for (final id in removedIds) {
+        await wallet.forgetRemovedCard(id);
+      }
+      await wallet.loadCards(isRefresh: true);
+    }
+    ..onShortlistChanged = shortlist.refresh;
 
   void applySettings() {
     wallet
@@ -121,11 +134,23 @@ Future<void> main() async {
         shortlist.refresh();
         home.loadBanners('wallet', audience: 'member', force: true);
         unawaited(MessagingService.syncDeviceToken(api));
+        // A guest who was asked to sign in goes back to the chat and carries on.
+        final resume = assistant.isWaitingForSignIn;
+        unawaited(assistant.onSignedIn());
+        if (resume) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final shell = rootNavigatorKey.currentContext;
+            if (shell != null) AssistantScreen.open(shell);
+          });
+        }
       } else {
         shortlist.clear();
         home.clearMemberContent();
+        unawaited(assistant.loadStatus());
       }
     } else {
+      // A guest's chat is kept, so it can continue after signing in.
+      if (previous == AuthStatus.signedIn) assistant.reset();
       wallet.reset();
       shortlist.clear();
       home.clearMemberContent();
@@ -174,6 +199,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: home),
         ChangeNotifierProvider.value(value: shortlist),
         ChangeNotifierProvider.value(value: expenses),
+        ChangeNotifierProvider.value(value: assistant),
       ],
       child: const CredvertApp(),
     ),

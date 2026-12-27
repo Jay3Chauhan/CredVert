@@ -21,9 +21,14 @@ abstract class WalletRepository {
     UserCard card, {
     String? nickname,
     int? billingCycleDay,
+    int? dueDay,
   });
 
   Future<ApiResult<bool>> deleteUserCard(int userCardId);
+
+  /// Cleans up this phone after the server already removed a card, for example
+  /// when the user confirmed it in the assistant. Erases its stored number.
+  Future<void> forgetRemovedCard(int userCardId);
 
   Future<void> saveOrder(List<int> orderedIds);
 

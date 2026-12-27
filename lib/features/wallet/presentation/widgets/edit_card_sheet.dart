@@ -30,6 +30,7 @@ class _EditCardSheetState extends State<_EditCardSheet> {
   final _formKey = GlobalKey<FormState>();
   late final _nickname = TextEditingController(text: widget.card.nickname);
   late final _billingDay = TextEditingController(text: widget.card.billingCycleDay?.toString() ?? '');
+  late final _dueDay = TextEditingController(text: widget.card.dueDay?.toString() ?? '');
   final _number = TextEditingController();
   final _expiry = TextEditingController();
   final _cvv = TextEditingController();
@@ -40,7 +41,7 @@ class _EditCardSheetState extends State<_EditCardSheet> {
 
   @override
   void dispose() {
-    for (final c in [_nickname, _billingDay, _number, _expiry, _cvv]) {
+    for (final c in [_nickname, _billingDay, _dueDay, _number, _expiry, _cvv]) {
       c.dispose();
     }
     _saving.dispose();
@@ -71,7 +72,12 @@ class _EditCardSheetState extends State<_EditCardSheet> {
       card = wallet.cards.firstWhere((c) => c.id == card.id, orElse: () => card);
     }
 
-    final ok = await wallet.updateCard(card, nickname: _nickname.text.trim(), billingCycleDay: day);
+    final ok = await wallet.updateCard(
+      card,
+      nickname: _nickname.text.trim(),
+      billingCycleDay: day,
+      dueDay: int.tryParse(_dueDay.text),
+    );
     _saving.value = false;
     if (!mounted) return;
     if (ok) {
@@ -130,20 +136,16 @@ class _EditCardSheetState extends State<_EditCardSheet> {
                       textCapitalization: TextCapitalization.words,
                     ),
                     const SizedBox(height: AppDimensions.p14),
-                    AppTextField(
-                      controller: _billingDay,
-                      label: 'Statement day',
-                      hint: '1 – 28',
-                      helper: 'Used for statement and due-date reminders',
-                      prefixIcon: AppIcons.calendar,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
-                      validator: (v) {
-                        if (v == null || v.isEmpty) return null;
-                        final day = int.tryParse(v);
-                        return day == null || day < 1 || day > 28 ? 'Pick a day between 1 and 28' : null;
-                      },
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _dayField(_billingDay, 'Statement day')),
+                        const SizedBox(width: AppDimensions.p12),
+                        Expanded(child: _dayField(_dueDay, 'Payment due day')),
+                      ],
                     ),
+                    const SizedBox(height: AppDimensions.p6),
+                    Text('Day of the month. Used for payment reminders.', style: context.text.bodySmall),
                     const SizedBox(height: AppDimensions.p16),
                     ValueListenableBuilder<bool>(
                       valueListenable: _editingSecrets,
@@ -168,6 +170,20 @@ class _EditCardSheetState extends State<_EditCardSheet> {
       ),
     );
   }
+
+  Widget _dayField(TextEditingController controller, String label) => AppTextField(
+        controller: controller,
+        label: label,
+        hint: '1 – 31',
+        prefixIcon: AppIcons.calendar,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+        validator: (v) {
+          if (v == null || v.isEmpty) return null;
+          final day = int.tryParse(v);
+          return day == null || day < 1 || day > 31 ? '1 to 31' : null;
+        },
+      );
 
   Widget _vaultRow() {
     final c = context.colors;
